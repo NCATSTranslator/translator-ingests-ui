@@ -41,8 +41,9 @@ function serveSampleFile(request: IncomingMessage, response: ServerResponse, nex
   if (file.startsWith(DEV_DATA_DIR + sep) && existsSync(file) && statSync(file).isFile()) {
     const isJson = key.toLowerCase().endsWith(".json");
     response.setHeader("Content-Type", isJson ? "application/json" : "application/octet-stream");
-    // The JSON viewer shows this as the file's date, as server.py sends S3's
+    // The same caching headers as server.py, so the viewer shows a date and an edited sample file is never stale
     response.setHeader("Last-Modified", statSync(file).mtime.toUTCString());
+    response.setHeader("Cache-Control", "no-cache");
     createReadStream(file).pipe(response);
     return;
   }
