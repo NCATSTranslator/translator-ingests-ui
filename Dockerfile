@@ -1,63 +1,49 @@
-# Multi-stage build for KGX Storage Web Server
-# Optimized for production deployment on EKS
+# KGX Storage: the React page in web/ served by the Flask server in server.py
 
-# Stage 1: Builder
-FROM python:3.12.3-slim as builder
+# Stage 1: build the page. The tests run here, so a page whose tests fail is never deployed.
+FROM node:22.23.5-slim AS web
 
-WORKDIR /app
+WORKDIR /web
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
+# The dependencies get their own layer, so a change to the page alone does not reinstall them
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
 
-# Copy requirements and install Python dependencies
-COPY requirements.txt .
-RUN pip install --no-cache-dir --user -r requirements.txt
+COPY web/ ./
+RUN npm test && npm run build
 
-# Stage 2: Runtime
+# Stage 2: runtime
 FROM python:3.12.3-slim
 
 WORKDIR /app
 
-# Create non-root user for security
-RUN useradd -m -u 1000 appuser && \
-    mkdir -p /app && \
-    chown -R appuser:appuser /app
+RUN useradd --create-home --uid 1000 appuser
 
-# Copy Python dependencies from builder
-COPY --from=builder /root/.local /home/appuser/.local
+# Every pin in requirements.txt ships a Linux wheel, so this stage needs no compiler
+COPY requirements.txt .
+RUN pip install --no-cache-dir --root-user-action=ignore -r requirements.txt
 
-# Copy application code
-COPY --chown=appuser:appuser web_server.py .
-COPY --chown=appuser:appuser compute_metrics.py .
-COPY --chown=appuser:appuser metrics_path_rules.py .
-COPY --chown=appuser:appuser release_dates.py .
-COPY --chown=appuser:appuser public/ ./public/
+# The code and the page stay owned by root, so the server cannot change them
+COPY server.py .
+COPY --from=web /web/dist ./web/dist
 
-# Create directory for metrics file
-RUN mkdir -p /app/data && chown appuser:appuser /app/data
-
-# Set environment variables
-ENV PATH=/home/appuser/.local/bin:$PATH \
-    PYTHONUNBUFFERED=1 \
+# PORT and the GUNICORN_* variables are defaults. The Helm values may override them.
+ENV PYTHONUNBUFFERED=1 \
     GUNICORN_WORKERS=4 \
     GUNICORN_THREADS=2 \
     GUNICORN_TIMEOUT=120 \
     PORT=5000
 
-# Switch to non-root user
 USER appuser
 
-# Expose port
 EXPOSE 5000
 
-# Health check
+# /health makes no S3 call, so a slow S3 does not mark the container unhealthy
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:5000/health').read()"
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://localhost:' + os.environ['PORT'] + '/health')"
 
-# Run gunicorn
-CMD gunicorn \
+# A shell expands the variables above. exec then makes gunicorn PID 1, so it gets the SIGTERM a pod stop sends.
+CMD ["/bin/sh", "-c", "exec gunicorn \
     --bind 0.0.0.0:${PORT} \
     --workers ${GUNICORN_WORKERS} \
     --threads ${GUNICORN_THREADS} \
@@ -65,4 +51,4 @@ CMD gunicorn \
     --access-logfile - \
     --error-logfile - \
     --log-level info \
-    web_server:app
+    'server:create_app()'"]
