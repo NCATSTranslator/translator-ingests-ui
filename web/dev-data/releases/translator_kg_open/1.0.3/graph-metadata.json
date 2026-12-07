@@ -1,0 +1,22 @@
+{
+  "@context": "https://w3id.org/kgx/kgx-graph-metadata.jsonld",
+  "id": "infores:translator_kg_open",
+  "name": "translator_kg_open",
+  "version": "1.0.3",
+  "isOpen": true,
+  "hasResource": [
+    {
+      "id": "infores:ctd",
+      "name": "CTD",
+      "version": "May_2026"
+    },
+    {
+      "id": "infores:go-cam",
+      "name": "GO-CAM",
+      "version": "2026-10-01"
+    }
+  ],
+  "edgeCount": 123456789,
+  "nodeCount": 9876543,
+  "dateCreated": "2026-10-18"
+}
