@@ -1,0 +1,22 @@
+# Tool settings only. Dependencies are pinned in requirements.txt and requirements-dev.txt.
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["server.py", "tests"]
+addopts = ["--doctest-modules"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+[tool.pylint.format]
+max-line-length = 120
+
+[tool.vulture]
+paths = ["server.py", "tests"]
+# Flask calls the views and pytest calls the fixtures by name.
+ignore_decorators = ["@app.get", "@pytest.fixture"]
