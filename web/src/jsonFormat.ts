@@ -14,9 +14,10 @@ function nextNonWhitespace(text: string, start: number): number {
 
 /**
  * Indent valid JSON text for reading, the way JSON.stringify(value, null, 2) lays it out, but without turning the
- * text into JavaScript values. JSON.parse rounds integers above 2^53, so 9007199254740993 would come back as
- * 9007199254740992 and the viewer would show, and copy, a number the file does not hold. Here every number, string
- * and literal stays exactly as written, and only the whitespace between them changes.
+ * text into JavaScript values. A round trip through JSON.parse rewrites what Python's json module writes: 1.0 becomes
+ * 1, 1e+20 becomes 100000000000000000000, "café" becomes "café", and integers above 2^53 are rounded. The viewer
+ * would then show, and copy, text the file does not hold. Here every number, string and literal stays exactly as
+ * written, and only the whitespace between them changes.
  */
 export function indentJson(text: string): string {
   const parts: string[] = [];
