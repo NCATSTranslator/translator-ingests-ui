@@ -1,4 +1,4 @@
-# Allow-list: the build context holds only what the Dockerfile reads, so node_modules, dist, dev-data, virtual
+# Allow-list: the build context holds only what the Dockerfile reads, so node_modules, dist, virtual
 # environments and caches never enter it. A new file the build needs must be added here.
 *
 

@@ -58,7 +58,7 @@ A missing file answers 404 with the page as the body, so a browser shows "Not fo
 ## Run the page locally
 
 Needs a Node version that `engines` in `web/package.json` allows. The image builds with Node 22.23.5. No AWS needed:
-the dev server answers bucket URLs from `web/dev-data/`, a small sample bucket.
+the dev server takes the bucket's files from the deployed site.
 
 ```bash
 cd web

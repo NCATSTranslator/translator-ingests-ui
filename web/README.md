@@ -27,10 +27,13 @@ npm install
 npm run dev
 ```
 
-The dev server serves the files of `dev-data/` as the bucket: a small sample whose index files were written by
-`bucket_index.py`, so the page runs without AWS. `npm run preview` does the same for the built site. It only serves
-files. The redirects are `server.py`'s job, so locally a folder typed without its `/` shows "Not found", and an old
-`/?path=` link shows the bucket root. To check the server itself, run its image as the root README says.
+The dev server answers page URLs itself and sends every other URL, a bucket file, to the deployed site, so the page
+shows the real bucket without AWS keys. `npm run preview` does the same for the built site. To use another running
+`server.py`, such as the image from the root README, set `BUCKET_SITE`:
+
+```bash
+BUCKET_SITE=http://localhost:5000 npm run dev
+```
 
 ```bash
 npm test
